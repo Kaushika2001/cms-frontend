@@ -1,0 +1,205 @@
+import React, { useState, useEffect } from 'react';
+import { useRequestStore } from '@/store';
+import { CardRequest, RequestFormState, RequestReasonCode } from '@/types';
+import { Modal } from '@/components/common';
+import { validateRequestForm } from '@/utils';
+
+interface RequestFormProps {
+  request?: CardRequest | null;
+  onClose: () => void;
+  onSuccess: () => void;
+}
+
+const RequestForm: React.FC<RequestFormProps> = ({ request, onClose, onSuccess }) => {
+  const { createRequest, updateRequest, createLoading, updateLoading, error } =
+    useRequestStore();
+
+  const [formData, setFormData] = useState<RequestFormState>({
+    cardNumber: '',
+    requestReasonCode: 'ACTI',
+    remark: '',
+  });
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (request) {
+      setFormData({
+        cardNumber: request.cardNumber,
+        requestReasonCode: request.requestReasonCode,
+        remark: request.remark || '',
+      });
+    }
+  }, [request]);
+
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+  ) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    
+    // Clear error for this field
+    if (errors[name]) {
+      setErrors((prev) => {
+        const newErrors = { ...prev };
+        delete newErrors[name];
+        return newErrors;
+      });
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    // Validate form
+    const validation = validateRequestForm(formData);
+    if (!validation.isValid) {
+      setErrors(validation.errors);
+      return;
+    }
+
+    setIsSubmitting(true);
+    setErrors({});
+
+    const requestData = {
+      cardNumber: formData.cardNumber,
+      requestReasonCode: formData.requestReasonCode as RequestReasonCode,
+      remark: formData.remark || undefined,
+    };
+
+    try {
+      if (request) {
+        // Update existing request
+        const result = await updateRequest(request.requestId, requestData);
+        if (result) {
+          onSuccess();
+        }
+      } else {
+        // Create new request
+        const result = await createRequest(requestData);
+        if (result) {
+          onSuccess();
+        }
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const loading = createLoading || updateLoading || isSubmitting;
+
+  // Disable editing if request is not pending
+  const isDisabled = !!(request && request.requestStatusCode !== 'PEND');
+
+  return (
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title={request ? 'Edit Request' : 'Create New Request'}
+      size="medium"
+    >
+      <form onSubmit={handleSubmit} className="request-form">
+        {error && (
+          <div className="alert alert-error">
+            {error}
+          </div>
+        )}
+
+        {isDisabled && (
+          <div className="alert alert-warning">
+            Only pending requests can be edited.
+          </div>
+        )}
+
+        <div className="form-group">
+          <label htmlFor="cardNumber">
+            Card Number <span className="required">*</span>
+          </label>
+          <input
+            type="text"
+            id="cardNumber"
+            name="cardNumber"
+            value={formData.cardNumber}
+            onChange={handleChange}
+            className={errors.cardNumber ? 'error' : ''}
+            placeholder="1234567890123456"
+            maxLength={16}
+            disabled={isDisabled}
+          />
+          {errors.cardNumber && (
+            <span className="error-text">{errors.cardNumber}</span>
+          )}
+          <small className="help-text">
+            Enter the full 13-16 digit card number
+          </small>
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="requestReasonCode">
+            Request Type <span className="required">*</span>
+          </label>
+          <select
+            id="requestReasonCode"
+            name="requestReasonCode"
+            value={formData.requestReasonCode}
+            onChange={handleChange}
+            className={errors.requestReasonCode ? 'error' : ''}
+            disabled={isDisabled}
+          >
+            <option value="ACTI">Activation</option>
+            <option value="CDCL">Card Closure</option>
+          </select>
+          {errors.requestReasonCode && (
+            <span className="error-text">{errors.requestReasonCode}</span>
+          )}
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="remark">
+            Remark (Optional)
+          </label>
+          <textarea
+            id="remark"
+            name="remark"
+            value={formData.remark}
+            onChange={handleChange}
+            className={errors.remark ? 'error' : ''}
+            placeholder="Enter any additional notes or comments..."
+            rows={4}
+            maxLength={500}
+            disabled={isDisabled}
+          />
+          {errors.remark && (
+            <span className="error-text">{errors.remark}</span>
+          )}
+          <small className="help-text">
+            Maximum 500 characters ({formData.remark.length}/500)
+          </small>
+        </div>
+
+        <div className="form-actions">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onClose}
+            disabled={loading}
+          >
+            Cancel
+          </button>
+          {!isDisabled && (
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={loading}
+            >
+              {loading ? 'Saving...' : request ? 'Update Request' : 'Create Request'}
+            </button>
+          )}
+        </div>
+      </form>
+    </Modal>
+  );
+};
+
+export default RequestForm;
