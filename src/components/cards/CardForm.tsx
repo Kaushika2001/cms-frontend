@@ -30,9 +30,12 @@ const CardForm: React.FC<CardFormProps> = ({ card, onClose, onSuccess }) => {
 
   useEffect(() => {
     if (card) {
+      // Convert full date to month format (YYYY-MM) for month input
+      const expiryMonth = card.expiryDate ? card.expiryDate.substring(0, 7) : '';
+      
       setFormData({
         cardNumber: card.cardNumber,
-        expiryDate: card.expiryDate,
+        expiryDate: expiryMonth,
         cardStatus: card.cardStatus,
         creditLimit: card.creditLimit.toString(),
         cashLimit: card.cashLimit.toString(),
@@ -78,9 +81,17 @@ const CardForm: React.FC<CardFormProps> = ({ card, onClose, onSuccess }) => {
     setIsSubmitting(true);
     setErrors({});
 
+    // Convert month format (YYYY-MM) to full date (YYYY-MM-DD) - last day of month
+    let expiryDate = formData.expiryDate;
+    if (expiryDate && expiryDate.length === 7) { // YYYY-MM format
+      const [year, month] = expiryDate.split('-');
+      const lastDay = new Date(parseInt(year), parseInt(month), 0).getDate();
+      expiryDate = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
+    }
+
     const cardData = {
       cardNumber: formData.cardNumber,
-      expiryDate: formData.expiryDate,
+      expiryDate: expiryDate,
       cardStatus: formData.cardStatus as CardStatus,
       creditLimit: parseFloat(formData.creditLimit),
       cashLimit: parseFloat(formData.cashLimit),
@@ -170,7 +181,7 @@ const CardForm: React.FC<CardFormProps> = ({ card, onClose, onSuccess }) => {
               Expiry Date <span className="required">*</span>
             </label>
             <input
-              type="date"
+              type="month"
               id="expiryDate"
               name="expiryDate"
               value={formData.expiryDate}
@@ -180,6 +191,9 @@ const CardForm: React.FC<CardFormProps> = ({ card, onClose, onSuccess }) => {
             {errors.expiryDate && (
               <span className="error-text">{errors.expiryDate}</span>
             )}
+            <small className="help-text">
+              Select expiry month and year
+            </small>
           </div>
 
           <div className="form-group">

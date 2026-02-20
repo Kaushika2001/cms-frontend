@@ -27,7 +27,9 @@ const CardPreview: React.FC<CardPreviewProps> = ({ cardNumber, expiryDate, cardS
   const formatExpiryDate = (date: string) => {
     if (!date) return '••/••';
     
-    const dateObj = new Date(date);
+    // Handle both YYYY-MM and YYYY-MM-DD formats
+    const dateStr = date.length === 7 ? date + '-01' : date;
+    const dateObj = new Date(dateStr);
     const month = String(dateObj.getMonth() + 1).padStart(2, '0');
     const year = String(dateObj.getFullYear()).slice(-2);
     

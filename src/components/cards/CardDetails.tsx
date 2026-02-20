@@ -3,7 +3,7 @@ import { Card } from '@/types';
 import { Modal, StatusBadge } from '@/components/common';
 import {
   formatCurrency,
-  formatDate,
+  formatExpiryDate,
   formatDateTime,
   maskCardNumber,
   calculatePercentage,
@@ -42,7 +42,7 @@ const CardDetails: React.FC<CardDetailsProps> = ({ card, onClose, onEdit }) => {
 
             <div className="detail-item">
               <label>Expiry Date</label>
-              <div className="detail-value">{formatDate(card.expiryDate)}</div>
+              <div className="detail-value">{formatExpiryDate(card.expiryDate)}</div>
             </div>
 
             <div className="detail-item">

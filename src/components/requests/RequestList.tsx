@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { CheckCircle, XCircle, Clock, AlertCircle } from 'lucide-react';
 import { useRequestStore, useCardStore } from '@/store';
 import { ErrorMessage, Loading, StatusBadge } from '@/components/common';
-import { maskCardNumber, formatDateTime } from '@/utils';
+import { maskCardNumber, formatExpiryDate } from '@/utils';
 
 const RequestList: React.FC = () => {
   const { 
@@ -157,7 +157,7 @@ const RequestList: React.FC = () => {
               filteredCards.map((card) => (
                 <tr key={card.cardNumber}>
                   <td className="font-mono">{maskCardNumber(card.cardNumber)}</td>
-                  <td>{formatDateTime(card.expiryDate)}</td>
+                  <td>{formatExpiryDate(card.expiryDate)}</td>
                   <td>${card.creditLimit.toLocaleString()}</td>
                   <td>${card.availableCreditLimit.toLocaleString()}</td>
                   <td>

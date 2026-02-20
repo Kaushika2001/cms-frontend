@@ -18,13 +18,16 @@ export const validateCardNumber = (cardNumber: string): string | null => {
 
 /**
  * Validate expiry date (must be future date)
+ * Accepts YYYY-MM format from month input
  */
 export const validateExpiryDate = (expiryDate: string): string | null => {
   if (!expiryDate) {
     return 'Expiry date is required';
   }
 
-  const date = new Date(expiryDate);
+  // Handle month format (YYYY-MM) by setting to last day of month
+  const date = new Date(expiryDate + '-01');
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -32,7 +35,7 @@ export const validateExpiryDate = (expiryDate: string): string | null => {
     return 'Invalid date format';
   }
 
-  if (date <= today) {
+  if (lastDay <= today) {
     return 'Expiry date must be in the future';
   }
 

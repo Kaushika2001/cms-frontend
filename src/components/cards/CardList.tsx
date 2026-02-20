@@ -3,7 +3,7 @@ import { Eye, Edit, Check, Pause } from 'lucide-react';
 import { useCardStore } from '@/store';
 import { Card } from '@/types';
 import { Loading, ErrorMessage, StatusBadge } from '@/components/common';
-import { formatCurrency, formatDate, maskCardNumber } from '@/utils';
+import { formatCurrency, formatExpiryDate, maskCardNumber } from '@/utils';
 import CardForm from './CardForm';
 import CardDetails from './CardDetails';
 
@@ -144,7 +144,7 @@ const CardList: React.FC = () => {
               filteredCards.map((card) => (
                 <tr key={card.cardNumber}>
                   <td className="font-mono">{maskCardNumber(card.cardNumber)}</td>
-                  <td>{formatDate(card.expiryDate)}</td>
+                  <td>{formatExpiryDate(card.expiryDate)}</td>
                   <td>
                     <StatusBadge
                       status={card.cardStatus}

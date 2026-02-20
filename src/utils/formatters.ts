@@ -57,6 +57,21 @@ export const formatDateTime = (
 };
 
 /**
+ * Format expiry date to MM/yyyy format
+ */
+export const formatExpiryDate = (dateString: string): string => {
+  try {
+    const date = parseISO(dateString);
+    if (!isValid(date)) {
+      return 'Invalid date';
+    }
+    return format(date, 'MM/yyyy');
+  } catch (error) {
+    return 'Invalid date';
+  }
+};
+
+/**
  * Format relative time (e.g., "2 days ago")
  */
 export const formatRelativeTime = (dateString: string): string => {
