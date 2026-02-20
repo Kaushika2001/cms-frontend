@@ -43,7 +43,8 @@ export const REQUEST_REASON_DESCRIPTIONS: Record<RequestReasonCode, string> = {
  * Card interface matching the API response
  */
 export interface Card {
-  cardNumber: string;
+  maskedCardId: string; // Unique ID from backend
+  cardNumber: string; // Masked card number for display
   expiryDate: string;
   cardStatus: CardStatus;
   cardStatusDescription: string;
@@ -98,7 +99,8 @@ export interface UpdateCardDTO {
  * DTO for creating a new request
  */
 export interface CreateCardRequestDTO {
-  cardNumber: string;
+  maskedCardId?: string; // Use maskedCardId when available
+  cardNumber?: string; // Fallback for backward compatibility
   requestReasonCode: RequestReasonCode;
   remark?: string;
 }
@@ -107,7 +109,8 @@ export interface CreateCardRequestDTO {
  * DTO for updating a request
  */
 export interface UpdateCardRequestDTO {
-  cardNumber: string;
+  maskedCardId?: string; // Use maskedCardId when available
+  cardNumber?: string; // Fallback for backward compatibility
   requestReasonCode: RequestReasonCode;
   remark?: string;
 }

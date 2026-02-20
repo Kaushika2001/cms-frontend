@@ -101,11 +101,23 @@ class RequestService {
    * @returns Promise<CardRequest>
    */
   async createRequest(requestData: CreateCardRequestDTO): Promise<CardRequest> {
-    const response = await apiClient.post<CardRequest>(
-      this.basePath,
-      requestData
-    );
-    return response.data;
+    console.log('=== Creating Request ===');
+    console.log('Request payload:', JSON.stringify(requestData, null, 2));
+    console.log('Endpoint:', this.basePath);
+    
+    try {
+      const response = await apiClient.post<CardRequest>(
+        this.basePath,
+        requestData
+      );
+      console.log('✅ Request created successfully:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('❌ Request creation failed');
+      console.error('Error details:', error.response?.data || error.message);
+      console.error('Status code:', error.response?.status);
+      throw error;
+    }
   }
 
   /**
@@ -185,16 +197,16 @@ class RequestService {
 
   /**
    * Create activation request
-   * @param cardNumber - The card number
+   * @param maskedCardId - The masked card ID
    * @param remark - Optional remark
    * @returns Promise<CardRequest>
    */
   async createActivationRequest(
-    cardNumber: string,
+    maskedCardId: string,
     remark?: string
   ): Promise<CardRequest> {
     return this.createRequest({
-      cardNumber,
+      maskedCardId,
       requestReasonCode: 'ACTI',
       remark,
     });
@@ -202,16 +214,16 @@ class RequestService {
 
   /**
    * Create closure request
-   * @param cardNumber - The card number
+   * @param maskedCardId - The masked card ID
    * @param remark - Optional remark
    * @returns Promise<CardRequest>
    */
   async createClosureRequest(
-    cardNumber: string,
+    maskedCardId: string,
     remark?: string
   ): Promise<CardRequest> {
     return this.createRequest({
-      cardNumber,
+      maskedCardId,
       requestReasonCode: 'CDCL',
       remark,
     });

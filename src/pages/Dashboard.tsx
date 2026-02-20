@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { CreditCard, Check, Pause, Ban, Clock, AlertTriangle, FileText, Hourglass, X } from 'lucide-react';
 import { useCardStore, useRequestStore } from '@/store';
 import { Loading } from '@/components/common';
 import { Link } from 'react-router-dom';
@@ -44,42 +45,42 @@ const Dashboard: React.FC = () => {
         </div>
         <div className="stats-grid">
           <div className="stat-card stat-primary">
-            <div className="stat-icon">💳</div>
+            <div className="stat-icon"><CreditCard size={32} /></div>
             <div className="stat-info">
               <div className="stat-label">Total Cards</div>
               <div className="stat-value">{cardStats?.total || 0}</div>
             </div>
           </div>
           <div className="stat-card stat-success">
-            <div className="stat-icon">✓</div>
+            <div className="stat-icon"><Check size={32} /></div>
             <div className="stat-info">
               <div className="stat-label">Active Cards</div>
               <div className="stat-value">{cardStats?.active || 0}</div>
             </div>
           </div>
           <div className="stat-card stat-warning">
-            <div className="stat-icon">⏸️</div>
+            <div className="stat-icon"><Pause size={32} /></div>
             <div className="stat-info">
               <div className="stat-label">Inactive Cards</div>
               <div className="stat-value">{cardStats?.inactive || 0}</div>
             </div>
           </div>
           <div className="stat-card stat-danger">
-            <div className="stat-icon">🚫</div>
+            <div className="stat-icon"><Ban size={32} /></div>
             <div className="stat-info">
               <div className="stat-label">Deactivated Cards</div>
               <div className="stat-value">{cardStats?.deactivated || 0}</div>
             </div>
           </div>
           <div className="stat-card stat-info">
-            <div className="stat-icon">⏰</div>
+            <div className="stat-icon"><Clock size={32} /></div>
             <div className="stat-info">
               <div className="stat-label">Expiring Soon</div>
               <div className="stat-value">{cardStats?.expiringSoon || 0}</div>
             </div>
           </div>
           <div className="stat-card stat-danger">
-            <div className="stat-icon">⚠️</div>
+            <div className="stat-icon"><AlertTriangle size={32} /></div>
             <div className="stat-info">
               <div className="stat-label">Expired Cards</div>
               <div className="stat-value">{cardStats?.expired || 0}</div>
@@ -97,28 +98,28 @@ const Dashboard: React.FC = () => {
         </div>
         <div className="stats-grid">
           <div className="stat-card stat-primary">
-            <div className="stat-icon">📝</div>
+            <div className="stat-icon"><FileText size={32} /></div>
             <div className="stat-info">
               <div className="stat-label">Total Requests</div>
               <div className="stat-value">{requestStats?.total || 0}</div>
             </div>
           </div>
           <div className="stat-card stat-warning">
-            <div className="stat-icon">⏳</div>
+            <div className="stat-icon"><Hourglass size={32} /></div>
             <div className="stat-info">
               <div className="stat-label">Pending</div>
               <div className="stat-value">{requestStats?.pending || 0}</div>
             </div>
           </div>
           <div className="stat-card stat-success">
-            <div className="stat-icon">✓</div>
+            <div className="stat-icon"><Check size={32} /></div>
             <div className="stat-info">
               <div className="stat-label">Approved</div>
               <div className="stat-value">{requestStats?.approved || 0}</div>
             </div>
           </div>
           <div className="stat-card stat-danger">
-            <div className="stat-icon">✕</div>
+            <div className="stat-icon"><X size={32} /></div>
             <div className="stat-info">
               <div className="stat-label">Rejected</div>
               <div className="stat-value">{requestStats?.rejected || 0}</div>

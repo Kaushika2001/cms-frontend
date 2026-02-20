@@ -8,15 +8,16 @@ interface RequestFormProps {
   request?: CardRequest | null;
   onClose: () => void;
   onSuccess: () => void;
+  fixedRequestType?: RequestReasonCode;
 }
 
-const RequestForm: React.FC<RequestFormProps> = ({ request, onClose, onSuccess }) => {
+const RequestForm: React.FC<RequestFormProps> = ({ request, onClose, onSuccess, fixedRequestType }) => {
   const { createRequest, updateRequest, createLoading, updateLoading, error } =
     useRequestStore();
 
   const [formData, setFormData] = useState<RequestFormState>({
     cardNumber: '',
-    requestReasonCode: 'ACTI',
+    requestReasonCode: fixedRequestType || 'ACTI',
     remark: '',
   });
 
@@ -27,11 +28,16 @@ const RequestForm: React.FC<RequestFormProps> = ({ request, onClose, onSuccess }
     if (request) {
       setFormData({
         cardNumber: request.cardNumber,
-        requestReasonCode: request.requestReasonCode,
+        requestReasonCode: fixedRequestType || request.requestReasonCode,
         remark: request.remark || '',
       });
+    } else if (fixedRequestType) {
+      setFormData((prev) => ({
+        ...prev,
+        requestReasonCode: fixedRequestType,
+      }));
     }
-  }, [request]);
+  }, [request, fixedRequestType]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -64,7 +70,7 @@ const RequestForm: React.FC<RequestFormProps> = ({ request, onClose, onSuccess }
 
     const requestData = {
       cardNumber: formData.cardNumber,
-      requestReasonCode: formData.requestReasonCode as RequestReasonCode,
+      requestReasonCode: (fixedRequestType || formData.requestReasonCode) as RequestReasonCode,
       remark: formData.remark || undefined,
     };
 
@@ -92,11 +98,18 @@ const RequestForm: React.FC<RequestFormProps> = ({ request, onClose, onSuccess }
   // Disable editing if request is not pending
   const isDisabled = !!(request && request.requestStatusCode !== 'PEND');
 
+  const getFormTitle = () => {
+    if (fixedRequestType === 'ACTI') {
+      return request ? 'Edit Activation Request' : 'Create Activation Request';
+    }
+    return request ? 'Edit Request' : 'Create New Request';
+  };
+
   return (
     <Modal
       isOpen={true}
       onClose={onClose}
-      title={request ? 'Edit Request' : 'Create New Request'}
+      title={getFormTitle()}
       size="medium"
     >
       <form onSubmit={handleSubmit} className="request-form">
@@ -139,19 +152,37 @@ const RequestForm: React.FC<RequestFormProps> = ({ request, onClose, onSuccess }
           <label htmlFor="requestReasonCode">
             Request Type <span className="required">*</span>
           </label>
-          <select
-            id="requestReasonCode"
-            name="requestReasonCode"
-            value={formData.requestReasonCode}
-            onChange={handleChange}
-            className={errors.requestReasonCode ? 'error' : ''}
-            disabled={isDisabled}
-          >
-            <option value="ACTI">Activation</option>
-            <option value="CDCL">Card Closure</option>
-          </select>
-          {errors.requestReasonCode && (
-            <span className="error-text">{errors.requestReasonCode}</span>
+          {fixedRequestType ? (
+            <>
+              <input
+                type="text"
+                id="requestReasonCode"
+                name="requestReasonCode"
+                value={fixedRequestType === 'ACTI' ? 'Activation' : 'Card Closure'}
+                disabled
+                className="disabled"
+              />
+              <small className="help-text">
+                {fixedRequestType === 'ACTI' ? 'Card activation request' : 'Card closure request'}
+              </small>
+            </>
+          ) : (
+            <>
+              <select
+                id="requestReasonCode"
+                name="requestReasonCode"
+                value={formData.requestReasonCode}
+                onChange={handleChange}
+                className={errors.requestReasonCode ? 'error' : ''}
+                disabled={isDisabled}
+              >
+                <option value="ACTI">Activation</option>
+                <option value="CDCL">Card Closure</option>
+              </select>
+              {errors.requestReasonCode && (
+                <span className="error-text">{errors.requestReasonCode}</span>
+              )}
+            </>
           )}
         </div>
 

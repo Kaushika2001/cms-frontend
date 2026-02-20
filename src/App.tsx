@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Layout } from '@/components/layout';
 import Dashboard from '@/pages/Dashboard';
 import { CardList } from '@/components/cards';
-import { RequestList } from '@/components/requests';
+import { RequestList, RequestApprovalList } from '@/components/requests';
 
 const App: React.FC = () => {
   return (
@@ -13,6 +13,7 @@ const App: React.FC = () => {
           <Route index element={<Dashboard />} />
           <Route path="cards" element={<CardList />} />
           <Route path="requests" element={<RequestList />} />
+          <Route path="approvals" element={<RequestApprovalList />} />
         </Route>
       </Routes>
     </Router>

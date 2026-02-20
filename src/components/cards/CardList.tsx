@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Eye, Edit, Check, Pause } from 'lucide-react';
 import { useCardStore } from '@/store';
 import { Card } from '@/types';
 import { Loading, ErrorMessage, StatusBadge } from '@/components/common';
@@ -159,14 +160,14 @@ const CardList: React.FC = () => {
                         onClick={() => handleViewCard(card)}
                         title="View Details"
                       >
-                        👁️
+                        <Eye size={16} />
                       </button>
                       <button
                         className="btn-icon"
                         onClick={() => handleEditCard(card)}
                         title="Edit"
                       >
-                        ✏️
+                        <Edit size={16} />
                       </button>
                       {card.cardStatus === 'IACT' && (
                         <button
@@ -174,7 +175,7 @@ const CardList: React.FC = () => {
                           onClick={() => handleActivate(card.cardNumber)}
                           title="Activate"
                         >
-                          ✓
+                          <Check size={16} />
                         </button>
                       )}
                       {card.cardStatus === 'CACT' && (
@@ -183,7 +184,7 @@ const CardList: React.FC = () => {
                           onClick={() => handleDeactivate(card.cardNumber)}
                           title="Deactivate"
                         >
-                          ⏸️
+                          <Pause size={16} />
                         </button>
                       )}
                     </div>

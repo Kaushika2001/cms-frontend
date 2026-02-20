@@ -3,6 +3,7 @@ import { useCardStore } from '@/store';
 import { Card, CardFormState, CardStatus } from '@/types';
 import { Modal } from '@/components/common';
 import { validateCardForm } from '@/utils';
+import CardPreview from './CardPreview';
 
 interface CardFormProps {
   card?: Card | null;
@@ -17,7 +18,7 @@ const CardForm: React.FC<CardFormProps> = ({ card, onClose, onSuccess }) => {
   const [formData, setFormData] = useState<CardFormState>({
     cardNumber: '',
     expiryDate: '',
-    cardStatus: 'IACT',
+    cardStatus: 'IACT', // New cards default to Inactive status
     creditLimit: '',
     cashLimit: '',
     availableCreditLimit: '',
@@ -45,7 +46,14 @@ const CardForm: React.FC<CardFormProps> = ({ card, onClose, onSuccess }) => {
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    
+    // Special handling for card number - remove spaces and limit to 16 digits
+    if (name === 'cardNumber') {
+      const digits = value.replace(/\D/g, '').slice(0, 16);
+      setFormData((prev) => ({ ...prev, [name]: digits }));
+    } else {
+      setFormData((prev) => ({ ...prev, [name]: value }));
+    }
     
     // Clear error for this field
     if (errors[name]) {
@@ -115,7 +123,23 @@ const CardForm: React.FC<CardFormProps> = ({ card, onClose, onSuccess }) => {
           </div>
         )}
 
-        <div className="form-grid">
+        {!card && (
+          <div className="alert alert-info" style={{ marginBottom: 'var(--spacing-md)', background: '#e0f2fe', border: '1px solid #7dd3fc', color: '#0c4a6e' }}>
+            ℹ️ New cards will be created with <strong>Inactive</strong> status. Use Card Activation requests to activate cards.
+          </div>
+        )}
+
+        <div className="card-form-layout">
+          <div className="card-form-preview">
+            <CardPreview
+              cardNumber={formData.cardNumber}
+              expiryDate={formData.expiryDate}
+              cardStatus={formData.cardStatus}
+            />
+          </div>
+
+          <div className="card-form-fields">
+            <div className="form-grid">
           <div className="form-group">
             <label htmlFor="cardNumber">
               Card Number <span className="required">*</span>
@@ -134,6 +158,11 @@ const CardForm: React.FC<CardFormProps> = ({ card, onClose, onSuccess }) => {
             {errors.cardNumber && (
               <span className="error-text">{errors.cardNumber}</span>
             )}
+            {!card && (
+              <small className="help-text">
+                Enter 13-16 digit card number (digits only, preview will format it)
+              </small>
+            )}
           </div>
 
           <div className="form-group">
@@ -150,26 +179,6 @@ const CardForm: React.FC<CardFormProps> = ({ card, onClose, onSuccess }) => {
             />
             {errors.expiryDate && (
               <span className="error-text">{errors.expiryDate}</span>
-            )}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="cardStatus">
-              Status <span className="required">*</span>
-            </label>
-            <select
-              id="cardStatus"
-              name="cardStatus"
-              value={formData.cardStatus}
-              onChange={handleChange}
-              className={errors.cardStatus ? 'error' : ''}
-            >
-              <option value="IACT">Inactive</option>
-              <option value="CACT">Currently Active</option>
-              <option value="DACT">Deactivated</option>
-            </select>
-            {errors.cardStatus && (
-              <span className="error-text">{errors.cardStatus}</span>
             )}
           </div>
 
@@ -251,6 +260,8 @@ const CardForm: React.FC<CardFormProps> = ({ card, onClose, onSuccess }) => {
             {errors.availableCashLimit && (
               <span className="error-text">{errors.availableCashLimit}</span>
             )}
+          </div>
+        </div>
           </div>
         </div>
 

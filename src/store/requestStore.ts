@@ -42,8 +42,8 @@ interface RequestState {
   approveRequest: (requestId: number, remark?: string) => Promise<CardRequest | null>;
   rejectRequest: (requestId: number, remark?: string) => Promise<CardRequest | null>;
   deleteRequest: (requestId: number) => Promise<boolean>;
-  createActivationRequest: (cardNumber: string, remark?: string) => Promise<CardRequest | null>;
-  createClosureRequest: (cardNumber: string, remark?: string) => Promise<CardRequest | null>;
+  createActivationRequest: (maskedCardId: string, remark?: string) => Promise<CardRequest | null>;
+  createClosureRequest: (maskedCardId: string, remark?: string) => Promise<CardRequest | null>;
   setSelectedRequest: (request: CardRequest | null) => void;
   clearError: () => void;
   reset: () => void;
@@ -242,17 +242,17 @@ export const useRequestStore = create<RequestState>((set, get) => ({
     }
   },
 
-  createActivationRequest: async (cardNumber: string, remark?: string) => {
+  createActivationRequest: async (maskedCardId: string, remark?: string) => {
     return get().createRequest({
-      cardNumber,
+      maskedCardId,
       requestReasonCode: 'ACTI',
       remark,
     });
   },
 
-  createClosureRequest: async (cardNumber: string, remark?: string) => {
+  createClosureRequest: async (maskedCardId: string, remark?: string) => {
     return get().createRequest({
-      cardNumber,
+      maskedCardId,
       requestReasonCode: 'CDCL',
       remark,
     });
