@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encryption Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-left: 4px solid #007bff;
+        }
+        .success {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .code-block {
+            background: #282c34;
+            color: #abb2bf;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .info {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            color: #0c5460;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Card Data Encryption Test</h1>
+        
+        <div class="info">
+            This page tests the AES-256-GCM encryption implementation for card data.
+            Make sure you have set <code>VITE_ENCRYPTION_KEY</code> in your .env file.
+        </div>
+
+        <div class="test-section">
+            <h3>Test Data</h3>
+            <div class="code-block" id="testData"></div>
+        </div>
+
+        <div>
+            <button onclick="runEncryptionTest()">Run Encryption Test</button>
+            <button onclick="testFullFlow()">Test Full API Flow</button>
+            <button onclick="clearResults()">Clear Results</button>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <script type="module">
+        import { encryptPayload, decryptPayload, getEncryptionKey, validateEncryptionKey } from './src/utils/encryption.ts';
+        
+        // Make functions globally available
+        window.encryptPayload = encryptPayload;
+        window.decryptPayload = decryptPayload;
+        window.getEncryptionKey = getEncryptionKey;
+        window.validateEncryptionKey = validateEncryptionKey;
+        
+        // Sample card data
+        const sampleCard = {
+            cardNumber: "1234567890123456",
+            expiryDate: "2026-12-31",
+            cardStatus: "IACT",
+            creditLimit: 50000.00,
+            cashLimit: 10000.00,
+            availableCreditLimit: 45000.00,
+            availableCashLimit: 8000.00
+        };
+        
+        // Display test data
+        document.getElementById('testData').textContent = JSON.stringify(sampleCard, null, 2);
+        
+        window.runEncryptionTest = async function() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<h3>Test Results</h3>';
+            
+            try {
+                // Test 1: Validate Key
+                addResult('🔑 Validating encryption key...', 'info');
+                const key = getEncryptionKey();
+                const isValid = validateEncryptionKey(key);
+                
+                if (isValid) {
+                    addResult('✅ Encryption key is valid (32 bytes)', 'success');
+                } else {
+                    addResult('❌ Encryption key is invalid', 'error');
+                    return;
+                }
+                
+                // Test 2: Encrypt
+                addResult('🔒 Encrypting card data...', 'info');
+                const encrypted = await encryptPayload(sampleCard, key);
+                addResult('✅ Encryption successful', 'success');
+                addCodeBlock('Encrypted Data', encrypted);
+                
+                // Test 3: Decrypt
+                addResult('🔓 Decrypting card data...', 'info');
+                const decrypted = await decryptPayload(encrypted, key);
+                addResult('✅ Decryption successful', 'success');
+                addCodeBlock('Decrypted Data', JSON.stringify(decrypted, null, 2));
+                
+                // Test 4: Verify data integrity
+                addResult('🔍 Verifying data integrity...', 'info');
+                const matches = JSON.stringify(sampleCard) === JSON.stringify(decrypted);
+                
+                if (matches) {
+                    addResult('✅ Data integrity verified - original and decrypted data match!', 'success');
+                } else {
+                    addResult('❌ Data integrity failed - data mismatch', 'error');
+                }
+                
+                // Test 5: Performance
+                addResult('⚡ Testing performance...', 'info');
+                const startTime = performance.now();
+                for (let i = 0; i < 100; i++) {
+                    await encryptPayload(sampleCard, key);
+                }
+                const endTime = performance.now();
+                const avgTime = ((endTime - startTime) / 100).toFixed(2);
+                addResult(`✅ Average encryption time: ${avgTime}ms per operation`, 'success');
+                
+            } catch (error) {
+                addResult(`❌ Error: ${error.message}`, 'error');
+                console.error('Encryption test error:', error);
+            }
+        };
+        
+        window.testFullFlow = async function() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<h3>Full API Flow Test</h3>';
+            
+            try {
+                addResult('📤 Simulating frontend encryption...', 'info');
+                
+                const key = getEncryptionKey();
+                const encrypted = await encryptPayload(sampleCard, key);
+                
+                const payload = {
+                    encryptedData: encrypted,
+                    timestamp: new Date().toISOString()
+                };
+                
+                addCodeBlock('Frontend Payload (to be sent to backend)', JSON.stringify(payload, null, 2));
+                addResult('✅ Frontend encryption complete', 'success');
+                
+                addResult('📥 Simulating backend decryption...', 'info');
+                const decrypted = await decryptPayload(payload.encryptedData, key);
+                addCodeBlock('Backend Decrypted Data', JSON.stringify(decrypted, null, 2));
+                addResult('✅ Backend decryption complete', 'success');
+                
+                addResult('💾 Simulating storage encryption (card number only)...', 'info');
+                const storageEncrypted = await encryptPayload(decrypted.cardNumber, key);
+                addCodeBlock('Encrypted Card Number (for database)', storageEncrypted);
+                addResult('✅ Storage encryption complete', 'success');
+                
+                addResult('✨ Full flow simulation successful!', 'success');
+                
+            } catch (error) {
+                addResult(`❌ Error: ${error.message}`, 'error');
+                console.error('Full flow test error:', error);
+            }
+        };
+        
+        window.clearResults = function() {
+            document.getElementById('results').innerHTML = '';
+        };
+        
+        function addResult(message, type) {
+            const resultsDiv = document.getElementById('results');
+            const p = document.createElement('div');
+            p.className = `test-section ${type}`;
+            p.textContent = message;
+            resultsDiv.appendChild(p);
+        }
+        
+        function addCodeBlock(title, content) {
+            const resultsDiv = document.getElementById('results');
+            const section = document.createElement('div');
+            section.className = 'test-section';
+            section.innerHTML = `
+                <h4>${title}</h4>
+                <div class="code-block">${escapeHtml(content)}</div>
+            `;
+            resultsDiv.appendChild(section);
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Auto-run basic validation on load
+        setTimeout(() => {
+            try {
+                const key = getEncryptionKey();
+                const isValid = validateEncryptionKey(key);
+                const infoDiv = document.querySelector('.info');
+                if (isValid) {
+                    infoDiv.innerHTML += '<br><span class="success">✅ Encryption key loaded and validated successfully!</span>';
+                } else {
+                    infoDiv.innerHTML += '<br><span class="error">❌ Encryption key is invalid. Please check your .env file.</span>';
+                }
+            } catch (error) {
+                const infoDiv = document.querySelector('.info');
+                infoDiv.innerHTML += `<br><span class="error">❌ Error: ${error.message}</span>`;
+            }
+        }, 500);
+    </script>
+</body>
+</html>

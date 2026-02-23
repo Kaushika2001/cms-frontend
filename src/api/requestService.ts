@@ -101,21 +101,13 @@ class RequestService {
    * @returns Promise<CardRequest>
    */
   async createRequest(requestData: CreateCardRequestDTO): Promise<CardRequest> {
-    console.log('=== Creating Request ===');
-    console.log('Request payload:', JSON.stringify(requestData, null, 2));
-    console.log('Endpoint:', this.basePath);
-    
     try {
       const response = await apiClient.post<CardRequest>(
         this.basePath,
         requestData
       );
-      console.log('✅ Request created successfully:', response.data);
       return response.data;
     } catch (error: any) {
-      console.error('❌ Request creation failed');
-      console.error('Error details:', error.response?.data || error.message);
-      console.error('Status code:', error.response?.status);
       throw error;
     }
   }

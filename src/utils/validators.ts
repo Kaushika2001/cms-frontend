@@ -17,6 +17,22 @@ export const validateCardNumber = (cardNumber: string): string | null => {
 };
 
 /**
+ * Validate masked card ID format (CRD-M-XXXXXXXX)
+ */
+export const validateMaskedCardId = (maskedCardId: string): string | null => {
+  if (!maskedCardId) {
+    return null; // Optional field
+  }
+
+  const regex = /^CRD-M-[0-9A-F]{8}$/i;
+  if (!regex.test(maskedCardId)) {
+    return 'Masked card ID must be in format CRD-M-XXXXXXXX';
+  }
+
+  return null;
+};
+
+/**
  * Validate expiry date (must be future date)
  * Accepts YYYY-MM format from month input
  */
@@ -255,14 +271,30 @@ export interface RequestValidationResult {
 }
 
 export const validateRequestForm = (data: {
-  cardNumber: string;
+  maskedCardId?: string;
+  cardNumber?: string;
   requestReasonCode: string;
   remark?: string;
 }): RequestValidationResult => {
   const errors: Record<string, string> = {};
 
-  const cardNumberError = validateCardNumber(data.cardNumber);
-  if (cardNumberError) errors.cardNumber = cardNumberError;
+  // Either maskedCardId or cardNumber must be provided
+  if (!data.maskedCardId && !data.cardNumber) {
+    errors.maskedCardId = 'Either masked card ID or card number is required';
+    errors.cardNumber = 'Either masked card ID or card number is required';
+  } else {
+    // Validate maskedCardId if provided
+    if (data.maskedCardId) {
+      const maskedCardIdError = validateMaskedCardId(data.maskedCardId);
+      if (maskedCardIdError) errors.maskedCardId = maskedCardIdError;
+    }
+
+    // Validate cardNumber if provided
+    if (data.cardNumber) {
+      const cardNumberError = validateCardNumber(data.cardNumber);
+      if (cardNumberError) errors.cardNumber = cardNumberError;
+    }
+  }
 
   const reasonError = validateRequestReason(data.requestReasonCode);
   if (reasonError) errors.requestReasonCode = reasonError;

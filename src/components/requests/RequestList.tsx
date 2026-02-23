@@ -24,6 +24,7 @@ const RequestList: React.FC = () => {
   } = useCardStore();
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [localError, setLocalError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchCards();
@@ -36,6 +37,7 @@ const RequestList: React.FC = () => {
     console.log('cardNumber (masked):', cardNumber);
     console.log('Attempting to create activation request...');
     
+    setLocalError(null);
     const result = await createActivationRequest(maskedCardId);
     
     console.log('Activation result:', result);
@@ -46,7 +48,7 @@ const RequestList: React.FC = () => {
       await fetchRequests();
     } else {
       console.error('❌ FAILED: Could not create activation request');
-      alert('❌ Failed to create activation request. Please check the console for details.');
+      setLocalError('Failed to create activation request. Please try again.');
     }
   };
 
@@ -56,6 +58,7 @@ const RequestList: React.FC = () => {
     console.log('cardNumber (masked):', cardNumber);
     console.log('Attempting to create deactivation request...');
     
+    setLocalError(null);
     const result = await createClosureRequest(maskedCardId);
     
     console.log('Deactivation result:', result);
@@ -66,7 +69,7 @@ const RequestList: React.FC = () => {
       await fetchRequests();
     } else {
       console.error('❌ FAILED: Could not create deactivation request');
-      alert('❌ Failed to create deactivation request. Please check the console for details.');
+      setLocalError('Failed to create deactivation request. Please try again.');
     }
   };
 
@@ -78,15 +81,15 @@ const RequestList: React.FC = () => {
     );
   });
 
-  // Get the latest relevant request for a card
-  const getLatestRequestType = (cardNumber: string, cardStatus: string) => {
+  // Get the latest relevant request for a card using maskedCardId
+  const getLatestRequestType = (maskedCardId: string, cardStatus: string) => {
     // For inactive cards, look for activation requests
     // For active cards, look for deactivation requests
     const relevantType = (cardStatus === 'IACT' || cardStatus === 'DACT') ? 'ACTI' : 'CDCL';
     
     const relevantRequests = requests.filter(
       (req) => 
-        req.cardNumber === cardNumber && 
+        req.maskedCardId === maskedCardId && 
         req.requestReasonCode === relevantType
     );
     
@@ -100,10 +103,11 @@ const RequestList: React.FC = () => {
     return latestRequest;
   };
 
-  const error = requestError || cardError;
+  const error = requestError || cardError || localError;
   const clearError = () => {
     clearRequestError();
     clearCardError();
+    setLocalError(null);
   };
 
   if (loadingState === 'loading' && cards.length === 0) {
@@ -155,7 +159,7 @@ const RequestList: React.FC = () => {
               </tr>
             ) : (
               filteredCards.map((card) => (
-                <tr key={card.cardNumber}>
+                <tr key={card.maskedCardId}>
                   <td className="font-mono">{maskCardNumber(card.cardNumber)}</td>
                   <td>{formatExpiryDate(card.expiryDate)}</td>
                   <td>${card.creditLimit.toLocaleString()}</td>
@@ -168,7 +172,7 @@ const RequestList: React.FC = () => {
                   </td>
                   <td>
                     {(() => {
-                      const latestRequest = getLatestRequestType(card.cardNumber, card.cardStatus);
+                      const latestRequest = getLatestRequestType(card.maskedCardId, card.cardStatus);
                       if (!latestRequest) return <span className="text-muted">—</span>;
                       return (
                         <div style={{ fontSize: '0.875rem' }}>
@@ -185,7 +189,7 @@ const RequestList: React.FC = () => {
                   <td>
                     <div className="action-buttons">
                       {(card.cardStatus === 'IACT' || card.cardStatus === 'DACT') && (() => {
-                        const latestRequest = getLatestRequestType(card.cardNumber, card.cardStatus);
+                        const latestRequest = getLatestRequestType(card.maskedCardId, card.cardStatus);
                         
                         if (latestRequest?.requestStatusCode === 'PEND') {
                           return (
@@ -224,7 +228,7 @@ const RequestList: React.FC = () => {
                         }
                       })()}
                       {card.cardStatus === 'CACT' && (() => {
-                        const latestRequest = getLatestRequestType(card.cardNumber, card.cardStatus);
+                        const latestRequest = getLatestRequestType(card.maskedCardId, card.cardStatus);
                         
                         if (latestRequest?.requestStatusCode === 'PEND') {
                           return (

@@ -7,7 +7,7 @@ import { RequestList, RequestApprovalList } from '@/components/requests';
 
 const App: React.FC = () => {
   return (
-    <Router>
+    <Router future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
       <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<Dashboard />} />

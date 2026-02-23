@@ -81,17 +81,16 @@ const CardForm: React.FC<CardFormProps> = ({ card, onClose, onSuccess }) => {
     setIsSubmitting(true);
     setErrors({});
 
-    // Convert month format (YYYY-MM) to full date (YYYY-MM-DD) - last day of month
+    // Convert month format (YYYY-MM) to MM-YYYY format for backend
     let expiryDate = formData.expiryDate;
-    if (expiryDate && expiryDate.length === 7) { // YYYY-MM format
+    if (expiryDate && expiryDate.length === 7) { // YYYY-MM format from input
       const [year, month] = expiryDate.split('-');
-      const lastDay = new Date(parseInt(year), parseInt(month), 0).getDate();
-      expiryDate = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
+      expiryDate = `${month}-${year}`; // Convert to MM-YYYY format
     }
 
     const cardData = {
       cardNumber: formData.cardNumber,
-      expiryDate: expiryDate,
+      expiryDate: expiryDate, // Now in MM-YYYY format (e.g., "02-2026")
       cardStatus: formData.cardStatus as CardStatus,
       creditLimit: parseFloat(formData.creditLimit),
       cashLimit: parseFloat(formData.cashLimit),

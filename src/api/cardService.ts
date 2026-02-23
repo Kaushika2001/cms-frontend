@@ -5,6 +5,8 @@ import {
   CreateCardDTO,
   UpdateCardDTO,
 } from '@/types';
+// Temporarily disabled - will be needed when backend supports encryption
+// import { createEncryptedPayload, EncryptedPayload } from '@/utils/encryption';
 
 /**
  * Card Service
@@ -77,12 +79,27 @@ class CardService {
 
   /**
    * Create a new card
+   * TEMPORARY: Sends plain JSON until backend encryption is implemented
    * @param cardData - Card data
    * @returns Promise<Card>
    */
   async createCard(cardData: CreateCardDTO): Promise<Card> {
-    const response = await apiClient.post<Card>(this.basePath, cardData);
-    return response.data;
+    try {
+      // TEMPORARY FIX: Send plain JSON instead of encrypted payload
+      // TODO: Re-enable encryption once backend supports it
+      // Backend expects CreateCardDTO directly, not EncryptedPayload
+      
+      const response = await apiClient.post<Card>(this.basePath, cardData);
+      return response.data;
+      
+      // OLD CODE (with encryption) - uncomment when backend is ready:
+      // const encryptedPayload: EncryptedPayload = await createEncryptedPayload(cardData);
+      // const response = await apiClient.post<Card>(this.basePath, encryptedPayload);
+      // return response.data;
+    } catch (error) {
+      console.error('Error creating card:', error);
+      throw error;
+    }
   }
 
   /**

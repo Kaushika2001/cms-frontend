@@ -16,6 +16,7 @@ const RequestForm: React.FC<RequestFormProps> = ({ request, onClose, onSuccess, 
     useRequestStore();
 
   const [formData, setFormData] = useState<RequestFormState>({
+    maskedCardId: '',
     cardNumber: '',
     requestReasonCode: fixedRequestType || 'ACTI',
     remark: '',
@@ -27,6 +28,7 @@ const RequestForm: React.FC<RequestFormProps> = ({ request, onClose, onSuccess, 
   useEffect(() => {
     if (request) {
       setFormData({
+        maskedCardId: '', // Backend doesn't return maskedCardId in request, only masked cardNumber
         cardNumber: request.cardNumber,
         requestReasonCode: fixedRequestType || request.requestReasonCode,
         remark: request.remark || '',
@@ -69,7 +71,8 @@ const RequestForm: React.FC<RequestFormProps> = ({ request, onClose, onSuccess, 
     setErrors({});
 
     const requestData = {
-      cardNumber: formData.cardNumber,
+      maskedCardId: formData.maskedCardId || undefined,
+      cardNumber: formData.cardNumber || undefined,
       requestReasonCode: (fixedRequestType || formData.requestReasonCode) as RequestReasonCode,
       remark: formData.remark || undefined,
     };
@@ -126,8 +129,30 @@ const RequestForm: React.FC<RequestFormProps> = ({ request, onClose, onSuccess, 
         )}
 
         <div className="form-group">
+          <label htmlFor="maskedCardId">
+            Masked Card ID
+          </label>
+          <input
+            type="text"
+            id="maskedCardId"
+            name="maskedCardId"
+            value={formData.maskedCardId}
+            onChange={handleChange}
+            className={errors.maskedCardId ? 'error' : ''}
+            placeholder="CRD-M-XXXXXXXX"
+            disabled={isDisabled}
+          />
+          {errors.maskedCardId && (
+            <span className="error-text">{errors.maskedCardId}</span>
+          )}
+          <small className="help-text">
+            Enter the masked card ID (e.g., CRD-M-256AB400)
+          </small>
+        </div>
+
+        <div className="form-group">
           <label htmlFor="cardNumber">
-            Card Number <span className="required">*</span>
+            OR Card Number
           </label>
           <input
             type="text"
@@ -136,15 +161,14 @@ const RequestForm: React.FC<RequestFormProps> = ({ request, onClose, onSuccess, 
             value={formData.cardNumber}
             onChange={handleChange}
             className={errors.cardNumber ? 'error' : ''}
-            placeholder="1234567890123456"
-            maxLength={16}
+            placeholder="1234567890123456 or 453201******0366"
             disabled={isDisabled}
           />
           {errors.cardNumber && (
             <span className="error-text">{errors.cardNumber}</span>
           )}
           <small className="help-text">
-            Enter the full 13-16 digit card number
+            Enter full card number (16 digits) or masked card number
           </small>
         </div>
 

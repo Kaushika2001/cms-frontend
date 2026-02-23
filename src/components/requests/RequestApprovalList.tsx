@@ -42,17 +42,19 @@ const RequestApprovalList: React.FC = () => {
 
   const handleProcessConfirm = async () => {
     if (requestToProcess && processAction) {
-      const result =
-        processAction === 'approve'
-          ? await approveRequest(requestToProcess, processRemark)
-          : await rejectRequest(requestToProcess, processRemark);
+      // Close dialog immediately
+      setIsProcessDialogOpen(false);
+      const requestId = requestToProcess;
+      const action = processAction;
+      const remark = processRemark;
+      setRequestToProcess(null);
+      setProcessAction(null);
+      setProcessRemark('');
 
-      if (result) {
-        setIsProcessDialogOpen(false);
-        setRequestToProcess(null);
-        setProcessAction(null);
-        setProcessRemark('');
-      }
+      // Process request in background
+      action === 'approve'
+        ? await approveRequest(requestId, remark)
+        : await rejectRequest(requestId, remark);
     }
   };
 

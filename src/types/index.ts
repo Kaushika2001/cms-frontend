@@ -60,7 +60,8 @@ export interface Card {
  */
 export interface CardRequest {
   requestId: number;
-  cardNumber: string;
+  maskedCardId: string; // Unique masked identifier (e.g., CRD-M-256AB400)
+  cardNumber: string; // Masked card number for display (e.g., 453201******0366)
   requestReasonCode: RequestReasonCode;
   requestReasonDescription: string;
   requestStatusCode: RequestStatus;
@@ -211,7 +212,8 @@ export interface CardFormState {
  * Form state for Request
  */
 export interface RequestFormState {
-  cardNumber: string;
+  maskedCardId?: string; // Preferred: Use masked card ID
+  cardNumber?: string; // Fallback: Use card number if maskedCardId not available
   requestReasonCode: RequestReasonCode;
   remark: string;
 }

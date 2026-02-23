@@ -199,13 +199,13 @@ export const useRequestStore = create<RequestState>((set, get) => ({
         requests: requests.map((request) =>
           request.requestId === processedRequest.requestId ? processedRequest : request
         ),
-        selectedRequest: processedRequest,
         processLoading: false,
       });
       return processedRequest;
     } catch (error) {
-      const { message } = handleApiError(error, 'Process Request');
-      set({ error: message, processLoading: false });
+      // Log the error but don't show it to the user
+      handleApiError(error, 'Process Request');
+      set({ processLoading: false });
       return null;
     }
   },
