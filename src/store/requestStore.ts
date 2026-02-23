@@ -193,8 +193,19 @@ export const useRequestStore = create<RequestState>((set, get) => ({
   processRequest: async (requestId: number, processData: ProcessRequestDTO) => {
     set({ processLoading: true, error: null });
     try {
-      const processedRequest = await requestService.processRequest(requestId, processData);
       const { requests } = get();
+      const originalRequest = requests.find((r) => r.requestId === requestId);
+      const processedRequest = await requestService.processRequest(requestId, processData);
+      
+      // Preserve the original masked card number if the response contains the maskedCardId instead
+      if (originalRequest && processedRequest.cardNumber !== originalRequest.cardNumber) {
+        // If the returned cardNumber looks like a masked card ID (e.g., CRD-M-XXX), use the original
+        if (processedRequest.cardNumber.startsWith('CRD-M-') || 
+            !processedRequest.cardNumber.includes('*')) {
+          processedRequest.cardNumber = originalRequest.cardNumber;
+        }
+      }
+      
       set({
         requests: requests.map((request) =>
           request.requestId === processedRequest.requestId ? processedRequest : request
