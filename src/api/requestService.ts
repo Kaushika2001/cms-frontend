@@ -6,6 +6,8 @@ import {
   CreateCardRequestDTO,
   UpdateCardRequestDTO,
   ProcessRequestDTO,
+  PaginatedResponse,
+  PaginationParams,
 } from '@/types';
 
 /**
@@ -237,6 +239,87 @@ class RequestService {
         request.requestReasonDescription.toLowerCase().includes(term) ||
         request.remark?.toLowerCase().includes(term)
     );
+  }
+
+  /**
+   * Get all requests with pagination
+   * @param params - Pagination parameters
+   * @returns Promise<PaginatedResponse<CardRequest>>
+   */
+  async getAllRequestsPaginated(
+    params: PaginationParams
+  ): Promise<PaginatedResponse<CardRequest>> {
+    const response = await apiClient.get<PaginatedResponse<CardRequest>>(
+      `${this.basePath}/paginated`,
+      { params: { page: params.page, size: params.pageSize } }
+    );
+    return response.data;
+  }
+
+  /**
+   * Get requests by card number with pagination
+   * @param cardNumber - The card number
+   * @param params - Pagination parameters
+   * @returns Promise<PaginatedResponse<CardRequest>>
+   */
+  async getRequestsByCardNumberPaginated(
+    cardNumber: string,
+    params: PaginationParams
+  ): Promise<PaginatedResponse<CardRequest>> {
+    const response = await apiClient.get<PaginatedResponse<CardRequest>>(
+      `${this.basePath}/card/${cardNumber}/paginated`,
+      { params: { page: params.page, size: params.pageSize } }
+    );
+    return response.data;
+  }
+
+  /**
+   * Get requests by status with pagination
+   * @param status - Request status code (PEND, APPR, RJCT)
+   * @param params - Pagination parameters
+   * @returns Promise<PaginatedResponse<CardRequest>>
+   */
+  async getRequestsByStatusPaginated(
+    status: RequestStatus,
+    params: PaginationParams
+  ): Promise<PaginatedResponse<CardRequest>> {
+    const response = await apiClient.get<PaginatedResponse<CardRequest>>(
+      `${this.basePath}/status/${status}/paginated`,
+      { params: { page: params.page, size: params.pageSize } }
+    );
+    return response.data;
+  }
+
+  /**
+   * Get requests by type with pagination
+   * @param type - Request type (ACTI, CDCL)
+   * @param params - Pagination parameters
+   * @returns Promise<PaginatedResponse<CardRequest>>
+   */
+  async getRequestsByTypePaginated(
+    type: RequestReasonCode,
+    params: PaginationParams
+  ): Promise<PaginatedResponse<CardRequest>> {
+    const response = await apiClient.get<PaginatedResponse<CardRequest>>(
+      `${this.basePath}/type/${type}/paginated`,
+      { params: { page: params.page, size: params.pageSize } }
+    );
+    return response.data;
+  }
+
+  /**
+   * Get pending requests with pagination
+   * @param params - Pagination parameters
+   * @returns Promise<PaginatedResponse<CardRequest>>
+   */
+  async getPendingRequestsPaginated(
+    params: PaginationParams
+  ): Promise<PaginatedResponse<CardRequest>> {
+    const response = await apiClient.get<PaginatedResponse<CardRequest>>(
+      `${this.basePath}/pending/paginated`,
+      { params: { page: params.page, size: params.pageSize } }
+    );
+    return response.data;
   }
 }
 

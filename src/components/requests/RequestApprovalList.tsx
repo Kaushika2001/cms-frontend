@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { useRequestStore } from '@/store';
-import { Loading, ErrorMessage, StatusBadge } from '@/components/common';
+import { Loading, ErrorMessage, StatusBadge, Pagination } from '@/components/common';
 import { formatDateTime, maskCardNumber } from '@/utils';
 
 const RequestApprovalList: React.FC = () => {
   const {
     requests,
+    paginatedRequests,
     loadingState,
     error,
     processLoading,
     fetchRequests,
+    fetchRequestsPaginated,
     approveRequest,
     rejectRequest,
     clearError,
@@ -21,10 +23,17 @@ const RequestApprovalList: React.FC = () => {
   const [processRemark, setProcessRemark] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'PEND' | 'APPR' | 'RJCT'>('all');
+  const [usePagination] = useState(true);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
 
   useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
+    if (usePagination) {
+      fetchRequestsPaginated({ page: currentPage, pageSize });
+    } else {
+      fetchRequests();
+    }
+  }, [usePagination, currentPage, pageSize, fetchRequests, fetchRequestsPaginated]);
 
   const handleApproveClick = (requestId: number) => {
     setRequestToProcess(requestId);
@@ -55,10 +64,41 @@ const RequestApprovalList: React.FC = () => {
       action === 'approve'
         ? await approveRequest(requestId, remark)
         : await rejectRequest(requestId, remark);
+      
+      // Refresh the list after processing
+      if (usePagination) {
+        fetchRequestsPaginated({ page: currentPage, pageSize });
+      } else {
+        fetchRequests();
+      }
     }
   };
 
-  const filteredRequests = requests.filter((request) => {
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  const handlePageSizeChange = (size: number) => {
+    setPageSize(size);
+    setCurrentPage(0); // Reset to first page when page size changes
+  };
+
+  // Use paginated data if available, otherwise use regular requests
+  const displayRequests = usePagination && paginatedRequests ? paginatedRequests.content : requests;
+
+  // Debug: Log the first request to see what data we have
+  useEffect(() => {
+    if (displayRequests.length > 0) {
+      console.log('RequestApprovalList - Sample request data:', {
+        requestId: displayRequests[0].requestId,
+        maskedCardId: displayRequests[0].maskedCardId,
+        cardNumber: displayRequests[0].cardNumber,
+        hasAsterisk: displayRequests[0].cardNumber.includes('*')
+      });
+    }
+  }, [displayRequests]);
+
+  const filteredRequests = displayRequests.filter((request) => {
     // Only show activation (ACTI) and deactivation (CDCL) requests
     if (request.requestReasonCode !== 'ACTI' && request.requestReasonCode !== 'CDCL') {
       return false;
@@ -79,12 +119,12 @@ const RequestApprovalList: React.FC = () => {
     );
   });
 
-  const activationDeactivationRequests = requests.filter(
+  const activationDeactivationRequests = displayRequests.filter(
     (r) => r.requestReasonCode === 'ACTI' || r.requestReasonCode === 'CDCL'
   );
   const pendingRequests = activationDeactivationRequests.filter((r) => r.requestStatusCode === 'PEND');
 
-  if (loadingState === 'loading' && requests.length === 0) {
+  if (loadingState === 'loading' && displayRequests.length === 0) {
     return <Loading message="Loading requests..." />;
   }
 
@@ -130,7 +170,9 @@ const RequestApprovalList: React.FC = () => {
       <div className="card-stats">
         <div className="stat-card">
           <div className="stat-label">Total Requests</div>
-          <div className="stat-value">{activationDeactivationRequests.length}</div>
+          <div className="stat-value">
+            {usePagination && paginatedRequests ? paginatedRequests.totalElements : activationDeactivationRequests.length}
+          </div>
         </div>
         <div className="stat-card stat-warning">
           <div className="stat-label">Pending</div>
@@ -218,6 +260,19 @@ const RequestApprovalList: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {usePagination && paginatedRequests && (
+        <Pagination
+          currentPage={paginatedRequests.page}
+          totalPages={paginatedRequests.totalPages}
+          pageSize={pageSize}
+          totalElements={paginatedRequests.totalElements}
+          onPageChange={handlePageChange}
+          onPageSizeChange={handlePageSizeChange}
+          isFirst={paginatedRequests.first}
+          isLast={paginatedRequests.last}
+        />
+      )}
 
       {isProcessDialogOpen && (
         <div className="modal-overlay" onClick={() => setIsProcessDialogOpen(false)}>

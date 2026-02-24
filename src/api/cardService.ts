@@ -4,6 +4,8 @@ import {
   CardStatus,
   CreateCardDTO,
   UpdateCardDTO,
+  PaginatedResponse,
+  PaginationParams,
 } from '@/types';
 // Temporarily disabled - will be needed when backend supports encryption
 // import { createEncryptedPayload, EncryptedPayload } from '@/utils/encryption';
@@ -173,6 +175,63 @@ class CardService {
         card.cardStatus.toLowerCase().includes(term) ||
         card.cardStatusDescription.toLowerCase().includes(term)
     );
+  }
+
+  /**
+   * Get all cards with pagination
+   * @param params - Pagination parameters
+   * @returns Promise<PaginatedResponse<Card>>
+   */
+  async getAllCardsPaginated(params: PaginationParams): Promise<PaginatedResponse<Card>> {
+    const response = await apiClient.get<PaginatedResponse<Card>>(`${this.basePath}/paginated`, {
+      params: { page: params.page, size: params.pageSize },
+    });
+    return response.data;
+  }
+
+  /**
+   * Get cards by status with pagination
+   * @param status - Card status code
+   * @param params - Pagination parameters
+   * @returns Promise<PaginatedResponse<Card>>
+   */
+  async getCardsByStatusPaginated(
+    status: CardStatus,
+    params: PaginationParams
+  ): Promise<PaginatedResponse<Card>> {
+    const response = await apiClient.get<PaginatedResponse<Card>>(
+      `${this.basePath}/status/${status}/paginated`,
+      { params: { page: params.page, size: params.pageSize } }
+    );
+    return response.data;
+  }
+
+  /**
+   * Get expired cards with pagination
+   * @param params - Pagination parameters
+   * @returns Promise<PaginatedResponse<Card>>
+   */
+  async getExpiredCardsPaginated(params: PaginationParams): Promise<PaginatedResponse<Card>> {
+    const response = await apiClient.get<PaginatedResponse<Card>>(`${this.basePath}/expired/paginated`, {
+      params: { page: params.page, size: params.pageSize },
+    });
+    return response.data;
+  }
+
+  /**
+   * Get cards expiring soon with pagination
+   * @param days - Number of days to look ahead (default: 30)
+   * @param params - Pagination parameters
+   * @returns Promise<PaginatedResponse<Card>>
+   */
+  async getCardsExpiringSoonPaginated(
+    days: number = 30,
+    params: PaginationParams
+  ): Promise<PaginatedResponse<Card>> {
+    const response = await apiClient.get<PaginatedResponse<Card>>(`${this.basePath}/expiring/paginated`, {
+      params: { days, page: params.page, size: params.pageSize },
+    });
+    return response.data;
   }
 }
 

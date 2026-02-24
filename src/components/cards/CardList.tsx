@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Eye, Edit, Check, Pause } from 'lucide-react';
 import { useCardStore } from '@/store';
 import { Card } from '@/types';
-import { Loading, ErrorMessage, StatusBadge } from '@/components/common';
+import { Loading, ErrorMessage, StatusBadge, Pagination } from '@/components/common';
 import { formatCurrency, formatExpiryDate, maskCardNumber } from '@/utils';
 import CardForm from './CardForm';
 import CardDetails from './CardDetails';
@@ -10,9 +10,11 @@ import CardDetails from './CardDetails';
 const CardList: React.FC = () => {
   const {
     cards,
+    paginatedCards,
     loadingState,
     error,
     fetchCards,
+    fetchCardsPaginated,
     activateCard,
     deactivateCard,
     clearError,
@@ -22,10 +24,17 @@ const CardList: React.FC = () => {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [usePagination] = useState(true);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
 
   useEffect(() => {
-    fetchCards();
-  }, [fetchCards]);
+    if (usePagination) {
+      fetchCardsPaginated({ page: currentPage, pageSize });
+    } else {
+      fetchCards();
+    }
+  }, [usePagination, currentPage, pageSize, fetchCards, fetchCardsPaginated]);
 
   const handleCreateCard = () => {
     setSelectedCard(null);
@@ -53,10 +62,26 @@ const CardList: React.FC = () => {
   const handleFormSuccess = () => {
     setIsFormOpen(false);
     setSelectedCard(null);
-    fetchCards();
+    if (usePagination) {
+      fetchCardsPaginated({ page: currentPage, pageSize });
+    } else {
+      fetchCards();
+    }
   };
 
-  const filteredCards = cards.filter((card) => {
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  const handlePageSizeChange = (size: number) => {
+    setPageSize(size);
+    setCurrentPage(0); // Reset to first page when page size changes
+  };
+
+  // Use paginated data if available, otherwise use regular cards
+  const displayCards = usePagination && paginatedCards ? paginatedCards.content : cards;
+
+  const filteredCards = displayCards.filter((card) => {
     const searchLower = searchTerm.toLowerCase();
     return (
       card.cardNumber.toLowerCase().includes(searchLower) ||
@@ -65,7 +90,7 @@ const CardList: React.FC = () => {
     );
   });
 
-  if (loadingState === 'loading' && cards.length === 0) {
+  if (loadingState === 'loading' && displayCards.length === 0) {
     return <Loading message="Loading cards..." />;
   }
 
@@ -99,24 +124,26 @@ const CardList: React.FC = () => {
       <div className="card-stats">
         <div className="stat-card">
           <div className="stat-label">Total Cards</div>
-          <div className="stat-value">{cards.length}</div>
+          <div className="stat-value">
+            {usePagination && paginatedCards ? paginatedCards.totalElements : cards.length}
+          </div>
         </div>
         <div className="stat-card">
           <div className="stat-label">Active</div>
           <div className="stat-value">
-            {cards.filter((c) => c.cardStatus === 'CACT').length}
+            {displayCards.filter((c) => c.cardStatus === 'CACT').length}
           </div>
         </div>
         <div className="stat-card">
           <div className="stat-label">Inactive</div>
           <div className="stat-value">
-            {cards.filter((c) => c.cardStatus === 'IACT').length}
+            {displayCards.filter((c) => c.cardStatus === 'IACT').length}
           </div>
         </div>
         <div className="stat-card">
           <div className="stat-label">Deactivated</div>
           <div className="stat-value">
-            {cards.filter((c) => c.cardStatus === 'DACT').length}
+            {displayCards.filter((c) => c.cardStatus === 'DACT').length}
           </div>
         </div>
       </div>
@@ -195,6 +222,19 @@ const CardList: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {usePagination && paginatedCards && (
+        <Pagination
+          currentPage={paginatedCards.page}
+          totalPages={paginatedCards.totalPages}
+          pageSize={pageSize}
+          totalElements={paginatedCards.totalElements}
+          onPageChange={handlePageChange}
+          onPageSizeChange={handlePageSizeChange}
+          isFirst={paginatedCards.first}
+          isLast={paginatedCards.last}
+        />
+      )}
 
       {isDetailsOpen && selectedCard && (
         <CardDetails

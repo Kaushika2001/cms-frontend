@@ -6,6 +6,8 @@ import {
   UpdateCardDTO,
   LoadingState,
   CardStats,
+  PaginatedResponse,
+  PaginationParams,
 } from '@/types';
 import { cardService } from '@/api';
 import { handleApiError } from '@/utils';
@@ -15,6 +17,7 @@ interface CardState {
   cards: Card[];
   selectedCard: Card | null;
   cardStats: CardStats | null;
+  paginatedCards: PaginatedResponse<Card> | null;
 
   // Loading states
   loadingState: LoadingState;
@@ -27,10 +30,14 @@ interface CardState {
 
   // Actions
   fetchCards: () => Promise<void>;
+  fetchCardsPaginated: (params: PaginationParams) => Promise<void>;
   fetchCardByNumber: (cardNumber: string) => Promise<void>;
   fetchCardsByStatus: (status: CardStatus) => Promise<void>;
+  fetchCardsByStatusPaginated: (status: CardStatus, params: PaginationParams) => Promise<void>;
   fetchExpiredCards: () => Promise<void>;
+  fetchExpiredCardsPaginated: (params: PaginationParams) => Promise<void>;
   fetchCardsExpiringSoon: (days?: number) => Promise<void>;
+  fetchCardsExpiringSoonPaginated: (days: number, params: PaginationParams) => Promise<void>;
   fetchCardStats: () => Promise<void>;
   createCard: (cardData: CreateCardDTO) => Promise<Card | null>;
   updateCard: (cardNumber: string, cardData: UpdateCardDTO) => Promise<Card | null>;
@@ -47,6 +54,7 @@ const initialState = {
   cards: [],
   selectedCard: null,
   cardStats: null,
+  paginatedCards: null,
   loadingState: 'idle' as LoadingState,
   createLoading: false,
   updateLoading: false,
@@ -62,6 +70,17 @@ export const useCardStore = create<CardState>((set, get) => ({
     try {
       const cards = await cardService.getAllCards();
       set({ cards, loadingState: 'success' });
+    } catch (error) {
+      const { message } = handleApiError(error, 'Fetch Cards');
+      set({ error: message, loadingState: 'error' });
+    }
+  },
+
+  fetchCardsPaginated: async (params: PaginationParams) => {
+    set({ loadingState: 'loading', error: null });
+    try {
+      const paginatedCards = await cardService.getAllCardsPaginated(params);
+      set({ paginatedCards, loadingState: 'success' });
     } catch (error) {
       const { message } = handleApiError(error, 'Fetch Cards');
       set({ error: message, loadingState: 'error' });
@@ -90,6 +109,17 @@ export const useCardStore = create<CardState>((set, get) => ({
     }
   },
 
+  fetchCardsByStatusPaginated: async (status: CardStatus, params: PaginationParams) => {
+    set({ loadingState: 'loading', error: null });
+    try {
+      const paginatedCards = await cardService.getCardsByStatusPaginated(status, params);
+      set({ paginatedCards, loadingState: 'success' });
+    } catch (error) {
+      const { message } = handleApiError(error, 'Fetch Cards by Status');
+      set({ error: message, loadingState: 'error' });
+    }
+  },
+
   fetchExpiredCards: async () => {
     set({ loadingState: 'loading', error: null });
     try {
@@ -101,11 +131,33 @@ export const useCardStore = create<CardState>((set, get) => ({
     }
   },
 
+  fetchExpiredCardsPaginated: async (params: PaginationParams) => {
+    set({ loadingState: 'loading', error: null });
+    try {
+      const paginatedCards = await cardService.getExpiredCardsPaginated(params);
+      set({ paginatedCards, loadingState: 'success' });
+    } catch (error) {
+      const { message } = handleApiError(error, 'Fetch Expired Cards');
+      set({ error: message, loadingState: 'error' });
+    }
+  },
+
   fetchCardsExpiringSoon: async (days = 30) => {
     set({ loadingState: 'loading', error: null });
     try {
       const cards = await cardService.getCardsExpiringSoon(days);
       set({ cards, loadingState: 'success' });
+    } catch (error) {
+      const { message } = handleApiError(error, 'Fetch Expiring Cards');
+      set({ error: message, loadingState: 'error' });
+    }
+  },
+
+  fetchCardsExpiringSoonPaginated: async (days: number = 30, params: PaginationParams) => {
+    set({ loadingState: 'loading', error: null });
+    try {
+      const paginatedCards = await cardService.getCardsExpiringSoonPaginated(days, params);
+      set({ paginatedCards, loadingState: 'success' });
     } catch (error) {
       const { message } = handleApiError(error, 'Fetch Expiring Cards');
       set({ error: message, loadingState: 'error' });

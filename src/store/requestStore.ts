@@ -8,15 +8,19 @@ import {
   ProcessRequestDTO,
   LoadingState,
   RequestStats,
+  PaginatedResponse,
+  PaginationParams,
 } from '@/types';
 import { requestService } from '@/api';
 import { handleApiError } from '@/utils';
+import { resolveCardNumbers } from '@/utils/cardNumberResolver';
 
 interface RequestState {
   // Data
   requests: CardRequest[];
   selectedRequest: CardRequest | null;
   requestStats: RequestStats | null;
+  paginatedRequests: PaginatedResponse<CardRequest> | null;
 
   // Loading states
   loadingState: LoadingState;
@@ -30,11 +34,16 @@ interface RequestState {
 
   // Actions
   fetchRequests: () => Promise<void>;
+  fetchRequestsPaginated: (params: PaginationParams) => Promise<void>;
   fetchRequestById: (requestId: number) => Promise<void>;
   fetchRequestsByCardNumber: (cardNumber: string) => Promise<void>;
+  fetchRequestsByCardNumberPaginated: (cardNumber: string, params: PaginationParams) => Promise<void>;
   fetchRequestsByStatus: (status: RequestStatus) => Promise<void>;
+  fetchRequestsByStatusPaginated: (status: RequestStatus, params: PaginationParams) => Promise<void>;
   fetchRequestsByType: (type: RequestReasonCode) => Promise<void>;
+  fetchRequestsByTypePaginated: (type: RequestReasonCode, params: PaginationParams) => Promise<void>;
   fetchPendingRequests: () => Promise<void>;
+  fetchPendingRequestsPaginated: (params: PaginationParams) => Promise<void>;
   fetchRequestStats: () => Promise<void>;
   createRequest: (requestData: CreateCardRequestDTO) => Promise<CardRequest | null>;
   updateRequest: (requestId: number, requestData: UpdateCardRequestDTO) => Promise<CardRequest | null>;
@@ -53,6 +62,7 @@ const initialState = {
   requests: [],
   selectedRequest: null,
   requestStats: null,
+  paginatedRequests: null,
   loadingState: 'idle' as LoadingState,
   createLoading: false,
   updateLoading: false,
@@ -68,7 +78,44 @@ export const useRequestStore = create<RequestState>((set, get) => ({
     set({ loadingState: 'loading', error: null });
     try {
       const requests = await requestService.getAllRequests();
-      set({ requests, loadingState: 'success' });
+      
+      // Resolve card numbers (convert maskedCardId to actual masked card numbers)
+      const processedRequests = await resolveCardNumbers(requests);
+      
+      set({ requests: processedRequests, loadingState: 'success' });
+    } catch (error) {
+      const { message } = handleApiError(error, 'Fetch Requests');
+      set({ error: message, loadingState: 'error' });
+    }
+  },
+
+  fetchRequestsPaginated: async (params: PaginationParams) => {
+    set({ loadingState: 'loading', error: null });
+    try {
+      const paginatedRequests = await requestService.getAllRequestsPaginated(params);
+      
+      console.log('=== RAW BACKEND REQUEST DATA ===');
+      console.log('Full first request:', JSON.stringify(paginatedRequests.content[0], null, 2));
+      console.log('All request field names:', paginatedRequests.content[0] ? Object.keys(paginatedRequests.content[0]) : []);
+      
+      // Resolve card numbers (convert maskedCardId to actual masked card numbers)
+      const processedContent = await resolveCardNumbers(paginatedRequests.content);
+      
+      console.log('After resolution:', {
+        sampleRequest: processedContent[0] ? {
+          requestId: processedContent[0].requestId,
+          maskedCardId: processedContent[0].maskedCardId,
+          cardNumber: processedContent[0].cardNumber
+        } : null
+      });
+      
+      set({ 
+        paginatedRequests: {
+          ...paginatedRequests,
+          content: processedContent
+        }, 
+        loadingState: 'success' 
+      });
     } catch (error) {
       const { message } = handleApiError(error, 'Fetch Requests');
       set({ error: message, loadingState: 'error' });
@@ -90,7 +137,32 @@ export const useRequestStore = create<RequestState>((set, get) => ({
     set({ loadingState: 'loading', error: null });
     try {
       const requests = await requestService.getRequestsByCardNumber(cardNumber);
-      set({ requests, loadingState: 'success' });
+      
+      // Resolve card numbers (convert maskedCardId to actual masked card numbers)
+      const processedRequests = await resolveCardNumbers(requests);
+      
+      set({ requests: processedRequests, loadingState: 'success' });
+    } catch (error) {
+      const { message } = handleApiError(error, 'Fetch Requests by Card');
+      set({ error: message, loadingState: 'error' });
+    }
+  },
+
+  fetchRequestsByCardNumberPaginated: async (cardNumber: string, params: PaginationParams) => {
+    set({ loadingState: 'loading', error: null });
+    try {
+      const paginatedRequests = await requestService.getRequestsByCardNumberPaginated(cardNumber, params);
+      
+      // Resolve card numbers (convert maskedCardId to actual masked card numbers)
+      const processedContent = await resolveCardNumbers(paginatedRequests.content);
+      
+      set({ 
+        paginatedRequests: {
+          ...paginatedRequests,
+          content: processedContent
+        },
+        loadingState: 'success' 
+      });
     } catch (error) {
       const { message } = handleApiError(error, 'Fetch Requests by Card');
       set({ error: message, loadingState: 'error' });
@@ -101,7 +173,32 @@ export const useRequestStore = create<RequestState>((set, get) => ({
     set({ loadingState: 'loading', error: null });
     try {
       const requests = await requestService.getRequestsByStatus(status);
-      set({ requests, loadingState: 'success' });
+      
+      // Resolve card numbers (convert maskedCardId to actual masked card numbers)
+      const processedRequests = await resolveCardNumbers(requests);
+      
+      set({ requests: processedRequests, loadingState: 'success' });
+    } catch (error) {
+      const { message } = handleApiError(error, 'Fetch Requests by Status');
+      set({ error: message, loadingState: 'error' });
+    }
+  },
+
+  fetchRequestsByStatusPaginated: async (status: RequestStatus, params: PaginationParams) => {
+    set({ loadingState: 'loading', error: null });
+    try {
+      const paginatedRequests = await requestService.getRequestsByStatusPaginated(status, params);
+      
+      // Resolve card numbers (convert maskedCardId to actual masked card numbers)
+      const processedContent = await resolveCardNumbers(paginatedRequests.content);
+      
+      set({ 
+        paginatedRequests: {
+          ...paginatedRequests,
+          content: processedContent
+        },
+        loadingState: 'success' 
+      });
     } catch (error) {
       const { message } = handleApiError(error, 'Fetch Requests by Status');
       set({ error: message, loadingState: 'error' });
@@ -112,7 +209,32 @@ export const useRequestStore = create<RequestState>((set, get) => ({
     set({ loadingState: 'loading', error: null });
     try {
       const requests = await requestService.getRequestsByType(type);
-      set({ requests, loadingState: 'success' });
+      
+      // Resolve card numbers (convert maskedCardId to actual masked card numbers)
+      const processedRequests = await resolveCardNumbers(requests);
+      
+      set({ requests: processedRequests, loadingState: 'success' });
+    } catch (error) {
+      const { message } = handleApiError(error, 'Fetch Requests by Type');
+      set({ error: message, loadingState: 'error' });
+    }
+  },
+
+  fetchRequestsByTypePaginated: async (type: RequestReasonCode, params: PaginationParams) => {
+    set({ loadingState: 'loading', error: null });
+    try {
+      const paginatedRequests = await requestService.getRequestsByTypePaginated(type, params);
+      
+      // Resolve card numbers (convert maskedCardId to actual masked card numbers)
+      const processedContent = await resolveCardNumbers(paginatedRequests.content);
+      
+      set({ 
+        paginatedRequests: {
+          ...paginatedRequests,
+          content: processedContent
+        },
+        loadingState: 'success' 
+      });
     } catch (error) {
       const { message } = handleApiError(error, 'Fetch Requests by Type');
       set({ error: message, loadingState: 'error' });
@@ -123,7 +245,32 @@ export const useRequestStore = create<RequestState>((set, get) => ({
     set({ loadingState: 'loading', error: null });
     try {
       const requests = await requestService.getPendingRequests();
-      set({ requests, loadingState: 'success' });
+      
+      // Resolve card numbers (convert maskedCardId to actual masked card numbers)
+      const processedRequests = await resolveCardNumbers(requests);
+      
+      set({ requests: processedRequests, loadingState: 'success' });
+    } catch (error) {
+      const { message } = handleApiError(error, 'Fetch Pending Requests');
+      set({ error: message, loadingState: 'error' });
+    }
+  },
+
+  fetchPendingRequestsPaginated: async (params: PaginationParams) => {
+    set({ loadingState: 'loading', error: null });
+    try {
+      const paginatedRequests = await requestService.getPendingRequestsPaginated(params);
+      
+      // Resolve card numbers (convert maskedCardId to actual masked card numbers)
+      const processedContent = await resolveCardNumbers(paginatedRequests.content);
+      
+      set({ 
+        paginatedRequests: {
+          ...paginatedRequests,
+          content: processedContent
+        },
+        loadingState: 'success' 
+      });
     } catch (error) {
       const { message } = handleApiError(error, 'Fetch Pending Requests');
       set({ error: message, loadingState: 'error' });

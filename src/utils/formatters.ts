@@ -94,9 +94,30 @@ export const maskCardNumber = (cardNumber: string): string => {
     return cardNumber;
   }
 
-  const first6 = cardNumber.slice(0, 6);
-  const last4 = cardNumber.slice(-4);
-  const middle = '*'.repeat(cardNumber.length - 10);
+  // If it's already masked (contains asterisks), return as-is
+  if (cardNumber.includes('*')) {
+    return cardNumber;
+  }
+
+  // If it's a masked card ID (encrypted format or starts with CRD-M-), return generic masked display
+  // Check if it contains non-numeric characters (except spaces/dashes) which indicates it's encrypted
+  const hasNonNumericChars = /[^0-9\s-]/.test(cardNumber);
+  const startsWithCRDM = cardNumber.startsWith('CRD-M-');
+  
+  if (hasNonNumericChars || startsWithCRDM) {
+    console.warn('Warning: Received encrypted masked card ID instead of card number:', cardNumber);
+    return '****** ****** ****'; // Return generic masked display
+  }
+
+  // Otherwise, mask the card number (should be numeric)
+  const cleanNumber = cardNumber.replace(/\s|-/g, ''); // Remove spaces and dashes
+  if (cleanNumber.length < 10) {
+    return cardNumber;
+  }
+  
+  const first6 = cleanNumber.slice(0, 6);
+  const last4 = cleanNumber.slice(-4);
+  const middle = '*'.repeat(Math.max(0, cleanNumber.length - 10));
 
   return `${first6}${middle}${last4}`;
 };
